@@ -1,0 +1,850 @@
+
+
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+	<meta charset="UTF-8">
+	<!-- 行動裝置視窗設定 -->
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+	<!-- 允許全螢幕 -->
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<!-- 網站名稱 -->
+<meta name="apple-mobile-web-app-title" content="我的記帳App">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tiffany 財務駕駛艙 | Financial Cockpit</title>
+    
+<!-- App 圖示 -->
+    <link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="logo.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="logo.png">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest_app.json">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&family=Noto+Serif+TC:wght@400;600&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #fcfbf9;
+            --text-primary: #5a4d41;
+            --text-secondary: #968c83;
+            --accent: #b08d85;
+            --card-bg: #ffffff;
+            --success: #81c784;
+            --warning: #ffd54f;
+            --danger: #e57373;
+            --info: #64b5f6;
+            --bar-bg: #eee;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Montserrat', 'Noto Serif TC', sans-serif;
+            background-color: var(--bg-color); color: var(--text-primary);
+            margin: 0; padding: 0; padding-bottom: 90px;
+            overscroll-behavior-y: none;
+        }
+
+        /* 頂部導覽 */
+        header {
+            background: var(--bg-color); padding: 20px 20px 10px;
+            text-align: center; position: sticky; top: 0; z-index: 10;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        h1 { font-family: 'Playfair Display', serif; margin: 0; color: var(--accent); font-size: 1.5rem; }
+
+        /* 頁面切換 */
+        .page { display: none; padding: 20px; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 卡片通用樣式 */
+        .card {
+            background: var(--card-bg); border-radius: 15px; padding: 20px;
+            box-shadow: 0 5px 15px rgba(90,77,65,0.05); margin-bottom: 20px;
+            border: 1px solid rgba(176, 141, 133, 0.1);
+        }
+        .card-title { font-weight: 600; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* 預算進度條 */
+        .budget-item { margin-bottom: 15px; }
+        .budget-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px; }
+        .budget-bar-bg { width: 100%; height: 8px; background: var(--bar-bg); border-radius: 10px; overflow: hidden; }
+        .budget-bar-fill { height: 100%; width: 0%; transition: 0.5s ease; border-radius: 10px; }
+        .budget-remain { font-size: 0.8rem; color: var(--text-secondary); text-align: right; margin-top: 3px; }
+
+        /* 購物冷靜閘樣式 */
+        .logic-card { text-align: center; }
+        .logic-btn-group { display: flex; gap: 15px; margin-top: 20px; }
+        .btn-yes { background: var(--success); flex: 1; border:none; padding:15px; border-radius:10px; color:#fff; font-weight:600; }
+        .btn-no { background: var(--danger); flex: 1; border:none; padding:15px; border-radius:10px; color:#fff; font-weight:600; }
+        .result-icon { font-size: 3rem; margin-bottom: 10px; display: block; }
+        
+        /* 購物清單紀錄樣式 */
+        .shop-list-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 0; border-bottom: 1px dashed #eee;
+        }
+        .shop-info { flex: 1; text-align: left; }
+        .shop-name { font-weight: 600; font-size: 1rem; color: var(--text-primary); }
+        .shop-meta { font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px; }
+        .shop-status { 
+            padding: 5px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; 
+            min-width: 60px; text-align: center; margin-left: 10px;
+        }
+        .status-pass { background: rgba(129, 199, 132, 0.2); color: var(--success); }
+        .status-wait { background: rgba(255, 213, 79, 0.2); color: #f9a825; }
+        .status-stop { background: rgba(229, 115, 115, 0.2); color: var(--danger); }
+        
+        .timer-badge {
+            display: inline-block; background: #333; color: #fff; 
+            padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; margin-top: 5px;
+            font-family: monospace;
+        }
+
+        /* 儀表板數據卡 */
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: var(--bg-color); padding: 15px; border-radius: 12px; text-align: center; }
+        .stat-label { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 5px; }
+        .stat-value { font-size: 1.2rem; font-weight: 600; font-family: 'Montserrat', sans-serif; }
+        .income { color: var(--text-primary); }
+        .expense { color: var(--accent); }
+        .balance { color: var(--success); }
+
+        /* 表單元件 */
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-size: 0.9rem; margin-bottom: 5px; font-weight: 600; }
+        input, select {
+            width: 100%; padding: 12px; border: 1px solid #eee; border-radius: 10px;
+            font-size: 1rem; background: var(--bg-color); outline: none; color: var(--text-primary);
+            appearance: none; -webkit-appearance: none;
+        }
+        input:focus, select:focus { border-color: var(--accent); background: #fff; }
+
+        .btn {
+            width: 100%; padding: 15px; border: none; border-radius: 50px;
+            background: var(--text-primary); color: #fff; font-weight: 600; font-size: 1rem;
+            cursor: pointer; transition: 0.3s; margin-top: 10px;
+            box-shadow: 0 4px 10px rgba(90,77,65,0.2); display: block; text-align: center; text-decoration: none;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); margin-top: 10px; box-shadow: none; }
+        .btn-tool { background: #546e7a; margin-bottom: 20px; }
+        .btn-cancel { background: #999; margin-top: 10px; }
+
+        /* 列表樣式 */
+        .tx-list { list-style: none; padding: 0; margin: 0; }
+        .tx-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 0; border-bottom: 1px dashed #eee;
+        }
+        .tx-info { display: flex; flex-direction: column; }
+        .tx-cat { font-weight: 600; font-size: 0.95rem; }
+        .tx-amount { font-weight: 600; font-family: 'Montserrat', sans-serif; display: flex; flex-direction: column; align-items: flex-end; }
+        .tx-method { font-size: 0.75rem; color: #999; margin-top: 2px; } 
+        .amount-inc { color: var(--success); }
+        .amount-exp { color: var(--accent); }
+        .action-btns { display: flex; align-items: center; gap: 10px; margin-left: 10px;} 
+        .edit-btn { color: var(--info); cursor: pointer; padding: 5px; }
+        .delete-btn { color: #ccc; cursor: pointer; padding: 5px; }
+
+        /* 底部導覽列 */
+        .bottom-nav {
+            position: fixed; bottom: 0; width: 100%; background: #fff;
+            display: flex; justify-content: space-around; padding: 12px 0 25px;
+            border-top: 1px solid #eee; box-shadow: 0 -5px 15px rgba(0,0,0,0.03); z-index: 100;
+        }
+        .nav-item { text-align: center; color: var(--text-secondary); cursor: pointer; font-size: 0.8rem; flex: 1; }
+        .nav-item i { display: block; font-size: 1.3rem; margin-bottom: 4px; }
+        .nav-item.active { color: var(--accent); font-weight: 600; }
+
+        .chart-wrapper { position: relative; height: 220px; width: 100%; display: flex; justify-content: center; }
+        .hidden { display: none; }
+
+        /* --- [NEW] 安裝提示與 Modal 樣式 --- */
+        .install-prompt {
+            background: rgba(176, 141, 133, 0.1); color: var(--accent);
+            padding: 12px; border-radius: 10px; text-align: center;
+            font-size: 0.85rem; font-weight: 600; margin-bottom: 20px;
+            cursor: pointer; border: 1px dashed var(--accent);
+            transition: 0.3s;
+        }
+        .install-prompt:active { transform: scale(0.98); }
+        
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); backdrop-filter: blur(3px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 2000; opacity: 0; pointer-events: none; transition: 0.3s;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: #fff; padding: 25px; border-radius: 20px; width: 90%; max-width: 400px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.2); transform: translateY(20px); transition: 0.3s;
+            text-align: center;
+        }
+        .modal-overlay.show .modal-content { transform: translateY(0); }
+        .install-guide-box { background: var(--bg-color); padding: 20px 15px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #eee; }
+    </style>
+</head>
+	<!-- iPhone 主畫面圖示 -->
+	<link rel="apple-touch-icon" href="logo.png">
+
+	<!-- Android / 一般瀏覽器 -->
+	<link rel="icon" type="image/png" sizes="192x192" href="logo.png">
+	<link rel="icon" type="image/png" sizes="512x512" href="logo.png">
+
+	<!-- PWA 設定 -->
+	<meta name="theme-color" content="#81D8D0">
+<body>
+
+    <header>
+        <h1>Tiffany.saving</h1>
+        <div style="font-size:0.8rem; color:var(--text-secondary);">Financial Cockpit v1.5</div>
+    </header>
+
+    <div id="page-dash" class="page active">
+        
+        <div class="install-prompt" onclick="openInstallModal()">
+            <i class="fas fa-arrow-circle-down"></i> 將系統安裝至手機桌面，體驗全螢幕 App 👉
+        </div>
+
+        <div class="stat-grid">
+            <div class="stat-box">
+                <div class="stat-label">本月收入</div>
+                <div class="stat-value income" id="display-income">$0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">本月支出</div>
+                <div class="stat-value expense" id="display-expense">$0</div>
+            </div>
+        </div>
+        
+        <div class="btn btn-tool" onclick="switchPage('shop')" style="display:flex; justify-content:center; align-items:center; gap:10px;">
+            <i class="fas fa-brain"></i> 啟動購物冷靜・邏輯閘
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                預算剩餘額度
+                <small style="font-weight:400; color:var(--accent); cursor:pointer;" onclick="switchPage('settings')">設定預算 <i class="fas fa-cog"></i></small>
+            </div>
+            <div id="budget-container"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">支出結構分析</div>
+            <div class="chart-wrapper">
+                <canvas id="expenseChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-title">最近 5 筆紀錄</div>
+            <ul class="tx-list" id="recent-tx-list"></ul>
+        </div>
+
+        <div class="card" style="text-align:center;">
+            <div class="stat-label">本月總結餘 (底氣)</div>
+            <div class="stat-value balance" id="display-balance" style="font-size:1.8rem;">$0</div>
+        </div>
+    </div>
+
+    <div id="page-add" class="page">
+        <div class="card">
+            <div class="card-title" id="add-page-title">新增一筆紀錄</div>
+            <div class="form-group">
+                <label>日期</label>
+                <input type="date" id="input-date">
+            </div>
+            <div class="form-group">
+                <label>收支大類</label>
+                <select id="input-type" onchange="updateCategories()">
+                    <option value="expense">支出 (Expense)</option>
+                    <option value="income">收入 (Income)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>詳細分類</label>
+                <select id="input-category"></select>
+            </div>
+            
+            <div class="form-group">
+                <label>支付方式</label>
+                <select id="input-method">
+                    <option value="cash">💵 現金 (Cash)</option>
+                    <option value="card">💳 信用卡/行動支付 (Card)</option>
+                    <option value="other">🏦 轉帳/其他 (Other)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>金額</label>
+                <input type="number" id="input-amount" placeholder="0" inputmode="numeric">
+            </div>
+            <div class="form-group">
+                <label>備註 (選填)</label>
+                <input type="text" id="input-note" placeholder="例如：午餐、全聯...">
+            </div>
+            <button class="btn" id="save-btn" onclick="saveTransaction()">確認儲存 <i class="fas fa-check"></i></button>
+            <button class="btn btn-cancel hidden" id="cancel-edit-btn" onclick="resetForm()">取消修改</button>
+        </div>
+    </div>
+
+    <div id="page-shop" class="page">
+        <div id="shop-step-1" class="card logic-card">
+            <div style="font-size:3rem; margin-bottom:15px;">🛒</div>
+            <h2 style="margin-bottom:10px;">購物冷靜閘</h2>
+            <p style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:20px;">工程師邏輯 vs 購物衝動</p>
+            
+            <div class="form-group">
+                <label>想買什麼？</label>
+                <input type="text" id="shop-name" placeholder="商品名稱">
+            </div>
+            <div class="form-group">
+                <label>價格 ($)</label>
+                <input type="number" id="shop-price" placeholder="價格">
+            </div>
+            <div class="form-group">
+                <label>妳的月薪 (計算生命匯率)</label>
+                <input type="number" id="shop-salary" placeholder="例如：45000">
+            </div>
+            <button class="btn" onclick="startLogic()">開始診斷 <i class="fas fa-arrow-right"></i></button>
+            <button class="btn btn-outline" onclick="switchPage('dash')">返回儀表板</button>
+        </div>
+
+        <div id="shop-step-2" class="card logic-card hidden">
+            <div id="q-icon" style="font-size:3rem; margin-bottom:10px;">🤔</div>
+            <h2 id="q-title" style="margin-bottom:10px; font-size:1.2rem;">Question</h2>
+            <p id="q-desc" style="color:var(--text-secondary); margin-bottom:20px; min-height:60px;">Desc</p>
+            <div id="q-data" style="margin-bottom:15px; font-weight:bold; color:var(--accent);"></div>
+            <div class="logic-btn-group">
+                <button class="btn-no" onclick="nextStep(false)" id="btn-no">No</button>
+                <button class="btn-yes" onclick="nextStep(true)" id="btn-yes">Yes</button>
+            </div>
+        </div>
+
+        <div id="shop-step-3" class="card logic-card hidden">
+            <div id="logic-result-content"></div>
+            <button class="btn" onclick="resetShop()">再測一次</button>
+            <button class="btn btn-outline" onclick="switchPage('shop')">查看歷史紀錄</button>
+        </div>
+
+        <div id="shop-history-container" class="card">
+            <div class="card-title">購物邏輯紀錄 (History)</div>
+            <div id="shop-list-content"></div>
+        </div>
+    </div>
+
+    <div id="page-settings" class="page">
+        <div class="card">
+            <div class="card-title">本月預算設定 (Budget)</div>
+            <div class="form-group">
+                <label>固定支出預算</label>
+                <input type="number" id="budget-fixed" placeholder="0" onchange="saveBudget()">
+            </div>
+            <div class="form-group">
+                <label>變動支出預算</label>
+                <input type="number" id="budget-var" placeholder="0" onchange="saveBudget()">
+            </div>
+            <div class="form-group">
+                <label>預存支出預算</label>
+                <input type="number" id="budget-save" placeholder="0" onchange="saveBudget()">
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-secondary);">* 輸入後自動儲存</p>
+        </div>
+
+        <div class="card">
+            <div class="card-title">本月明細</div>
+            <ul class="tx-list" id="full-tx-list"></ul>
+        </div>
+
+        <div class="card">
+            <div class="card-title">資料備份</div>
+            <button class="btn btn-outline" onclick="exportData()"><i class="fas fa-download"></i> 下載備份 (JSON)</button>
+            <button class="btn btn-outline" onclick="document.getElementById('import-file').click()"><i class="fas fa-upload"></i> 匯入備份</button>
+            <input type="file" id="import-file" style="display:none;" onchange="importData(this)">
+            <button class="btn btn-outline" style="border-color:#e57373; color:#e57373;" onclick="clearData()"><i class="fas fa-trash"></i> 清空資料</button>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchPage('dash')" id="nav-dash">
+            <i class="fas fa-chart-pie"></i> 儀表板
+        </div>
+        <div class="nav-item" onclick="openAddPage()" id="nav-add">
+            <i class="fas fa-plus-circle" style="font-size:1.5rem; color:var(--text-primary); transform:translateY(-2px);"></i> 記帳
+        </div>
+        <div class="nav-item" onclick="switchPage('settings')" id="nav-settings">
+            <i class="fas fa-sliders-h"></i> 設定/明細
+        </div>
+    </div>
+
+    <div id="install-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="margin-top:0; color:var(--text-primary);"><i class="fas fa-mobile-alt"></i> 安裝 Tiffany 系統</h3>
+            <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:15px;"></p>
+            
+            <div class="install-guide-box">
+                <div style="font-weight:600; color:var(--accent); margin-bottom:5px; text-align:left;"><i class="fab fa-apple"></i> iOS (Safari 用戶)</div>
+                <ol style="text-align:left; font-size:0.85rem; margin:0 0 15px 0; padding-left:20px; color:var(--text-primary); line-height:1.6;">
+                    <li>點擊螢幕下方的「分享」圖示 <i class="fas fa-share-square" style="color:var(--text-secondary);"></i></li>
+                    <li>選單往下滑，選擇<strong>「加入主畫面 <i class="fas fa-plus-square" style="color:var(--text-secondary);"></i>」</strong></li>
+                    <li>點擊右上角「新增」即可！</li>
+                </ol>
+
+
+            </div>
+
+            <button class="btn" onclick="closeInstallModal()">我知道了</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 資料與初始化 ---
+        const categories = {
+            expense: ['固定支出', '變動支出', '預存支出'],
+            income: ['薪資收入', '業外收入']
+        };
+        
+        let transactions = JSON.parse(localStorage.getItem('Tiffany_transactions')) || [];
+        let budgets = JSON.parse(localStorage.getItem('Tiffany_budgets')) || { '固定支出': 0, '變動支出': 0, '預存支出': 0 };
+        let shoppingList = JSON.parse(localStorage.getItem('Tiffany_shopping_list')) || [];
+        
+        let myChart = null;
+        let editingId = null;
+
+        let shopStep = 0;
+        let shopScore = 0;
+        let shopItem = {};
+        const logicQuestions = [
+            { id: 'need', icon: '⚖️', title: '需求閘', desc: '是全新的需求？還是家裡有替代品？', yes: '新需求 (+20)', no: '有替代品 (-50)', val: (y)=>y?20:-50 },
+            { id: 'cash', icon: '💰', title: '財力閘', desc: '手邊有足夠現金全額支付嗎？', yes: '有錢 (+20)', no: '要分期 (-100)', val: (y)=>y?20:-100 },
+            { id: 'value', icon: '⏳', title: '價值閘', desc: '看上方工時，值得用生命去換嗎？', yes: '值得 (+10)', no: '不值 (-30)', data: true, val: (y)=>y?10:-30 },
+            { id: 'cool', icon: '🔥', title: '冷靜閘', desc: '如果沒打折或不能馬上拿到，還買嗎？', yes: '照買 (+30)', no: '那算了 (-30)', val: (y)=>y?30:-30 },
+            { id: 'space', icon: '🏠', title: '空間閘', desc: '家裡有位子放嗎？', yes: '有位子 (+10)', no: '還要喬 (-10)', val: (y)=>y?10:-10 }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('input-date').valueAsDate = new Date();
+            updateCategories();
+            loadBudgetInputs();
+            renderDashboard();
+            setInterval(updateCountdowns, 1000);
+        });
+
+        // --- [NEW] 開關安裝 Modal ---
+        function openInstallModal() {
+            document.getElementById('install-modal').classList.add('show');
+        }
+        function closeInstallModal() {
+            document.getElementById('install-modal').classList.remove('show');
+        }
+
+        // --- 2. 頁面切換 ---
+        function switchPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('page-' + pageId).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if (pageId === 'dash' || pageId === 'shop') document.getElementById('nav-dash').classList.add('active');
+            else if (pageId === 'add') document.getElementById('nav-add').classList.add('active');
+            else document.getElementById('nav-settings').classList.add('active');
+            
+            window.scrollTo(0, 0);
+            if(pageId === 'dash') renderDashboard();
+            if(pageId === 'settings') renderList();
+            if(pageId === 'shop') {
+                resetShop();
+                renderShoppingList();
+            }
+        }
+
+        function openAddPage() {
+            resetForm();
+            switchPage('add');
+        }
+
+        function resetForm() {
+            editingId = null;
+            document.getElementById('add-page-title').innerText = '新增一筆紀錄';
+            document.getElementById('save-btn').innerHTML = '確認儲存 <i class="fas fa-check"></i>';
+            document.getElementById('cancel-edit-btn').classList.add('hidden'); 
+            document.getElementById('input-date').valueAsDate = new Date();
+            document.getElementById('input-amount').value = '';
+            document.getElementById('input-note').value = '';
+            document.getElementById('input-method').value = 'cash'; 
+        }
+
+        // --- 3. 記帳核心 ---
+        function updateCategories() {
+            const type = document.getElementById('input-type').value;
+            const catSelect = document.getElementById('input-category');
+            const currentVal = catSelect.value;
+            catSelect.innerHTML = '';
+            categories[type].forEach(cat => {
+                let opt = document.createElement('option');
+                opt.value = cat; opt.innerText = cat;
+                catSelect.appendChild(opt);
+            });
+            if(currentVal) catSelect.value = currentVal;
+        }
+
+        function saveTransaction() {
+            const date = document.getElementById('input-date').value;
+            const type = document.getElementById('input-type').value;
+            const category = document.getElementById('input-category').value;
+            const amount = parseFloat(document.getElementById('input-amount').value);
+            const note = document.getElementById('input-note').value;
+            const method = document.getElementById('input-method').value;
+
+            if (!date || !amount) { alert('請輸入完整資訊！'); return; }
+
+            if (editingId) {
+                const index = transactions.findIndex(t => t.id === editingId);
+                if (index !== -1) {
+                    transactions[index] = { id: editingId, date, type, category, amount, note, method };
+                    alert('修改成功！✏️');
+                }
+            } else {
+                transactions.unshift({ id: Date.now(), date, type, category, amount, note, method });
+                alert('記帳成功！💰');
+            }
+            localStorage.setItem('Tiffany_transactions', JSON.stringify(transactions));
+            resetForm();
+            switchPage('dash');
+        }
+
+        function editTx(id) {
+            const tx = transactions.find(t => t.id === id);
+            if (!tx) return;
+            editingId = id;
+            document.getElementById('input-date').value = tx.date;
+            document.getElementById('input-type').value = tx.type;
+            updateCategories();
+            document.getElementById('input-category').value = tx.category;
+            document.getElementById('input-amount').value = tx.amount;
+            document.getElementById('input-note').value = tx.note;
+            document.getElementById('input-method').value = tx.method || 'cash';
+
+            document.getElementById('add-page-title').innerText = '編輯紀錄';
+            document.getElementById('save-btn').innerHTML = '確認修改 <i class="fas fa-save"></i>';
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+            switchPage('add');
+        }
+
+        function deleteTx(id) {
+            if(confirm('確定刪除？')) {
+                transactions = transactions.filter(t => t.id !== id);
+                localStorage.setItem('Tiffany_transactions', JSON.stringify(transactions));
+                renderDashboard(); renderList();
+            }
+        }
+
+        // --- 4. 預算設定 ---
+        function loadBudgetInputs() {
+            document.getElementById('budget-fixed').value = budgets['固定支出'] || '';
+            document.getElementById('budget-var').value = budgets['變動支出'] || '';
+            document.getElementById('budget-save').value = budgets['預存支出'] || '';
+        }
+        function saveBudget() {
+            budgets['固定支出'] = parseFloat(document.getElementById('budget-fixed').value) || 0;
+            budgets['變動支出'] = parseFloat(document.getElementById('budget-var').value) || 0;
+            budgets['預存支出'] = parseFloat(document.getElementById('budget-save').value) || 0;
+            localStorage.setItem('Tiffany_budgets', JSON.stringify(budgets));
+        }
+
+        // --- 5. 儀表板與圖表 ---
+        function renderDashboard() {
+            const currentMonth = new Date().toISOString().slice(0, 7);
+            const monthTx = transactions.filter(t => t.date.startsWith(currentMonth));
+            let totalInc = 0, totalExp = 0;
+            let catExp = { '固定支出': 0, '變動支出': 0, '預存支出': 0 };
+
+            monthTx.forEach(t => {
+                if (t.type === 'income') totalInc += t.amount;
+                else {
+                    totalExp += t.amount;
+                    if (catExp[t.category] !== undefined) catExp[t.category] += t.amount;
+                }
+            });
+            document.getElementById('display-income').innerText = `$${totalInc.toLocaleString()}`;
+            document.getElementById('display-expense').innerText = `$${totalExp.toLocaleString()}`;
+            document.getElementById('display-balance').innerText = `$${(totalInc - totalExp).toLocaleString()}`;
+            renderBudgetBars(catExp);
+            renderChart(catExp);
+            renderList(true);
+        }
+
+        function renderBudgetBars(currentExp) {
+            const container = document.getElementById('budget-container');
+            container.innerHTML = '';
+            ['固定支出', '變動支出', '預存支出'].forEach(cat => {
+                const budget = budgets[cat] || 0;
+                const spent = currentExp[cat] || 0;
+                let percent = 0, colorVar = '--success';
+                if (budget > 0) {
+                    percent = (spent / budget) * 100;
+                    if (percent > 100) colorVar = '--danger';
+                    else if (percent > 80) colorVar = '--warning';
+                }
+                const remaining = budget - spent;
+                const width = Math.min(percent, 100);
+                container.innerHTML += `<div class="budget-item"><div class="budget-header"><span>${cat}</span><span>$${spent.toLocaleString()} / $${budget.toLocaleString()}</span></div><div class="budget-bar-bg"><div class="budget-bar-fill" style="width:${width}%; background:var(${colorVar});"></div></div><div class="budget-remain">剩餘: <span style="color:var(${remaining < 0 ? '--danger' : '--text-primary'})">$${remaining.toLocaleString()}</span></div></div>`;
+            });
+            if (Object.values(budgets).every(b => b === 0)) container.innerHTML = '<div style="text-align:center; padding:10px; color:#ccc; font-size:0.8rem;">尚未設定預算，請至設定頁面輸入。</div>';
+        }
+
+        function renderChart(dataObj) {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            const hasData = Object.values(dataObj).some(val => val > 0);
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['固定支出', '變動支出', '預存支出'],
+                    datasets: [{
+                        data: hasData ? [dataObj['固定支出'], dataObj['變動支出'], dataObj['預存支出']] : [1],
+                        backgroundColor: hasData ? ['#5a4d41', '#b08d85', '#d4a373'] : ['#eee'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function getMethodIcon(method) {
+            if (method === 'card') return '💳';
+            if (method === 'other') return '🏦';
+            return '💵'; 
+        }
+
+        function renderList(isShort = false) {
+            const listId = isShort ? 'recent-tx-list' : 'full-tx-list';
+            const list = document.getElementById(listId);
+            if (!list) return;
+            list.innerHTML = '';
+            const dataToShow = isShort ? transactions.slice(0, 5) : transactions;
+            dataToShow.forEach(t => {
+                const color = t.type === 'income' ? 'amount-inc' : 'amount-exp';
+                const sign = t.type === 'income' ? '+' : '-';
+                const methodIcon = getMethodIcon(t.method); 
+                
+                list.innerHTML += `
+                    <li class="tx-item">
+                        <div class="tx-info">
+                            <span class="tx-cat">${t.category} <small style="color:#888;">${t.note}</small></span>
+                            <span class="tx-date">${t.date} <span style="font-size:0.8rem; margin-left:5px;">${methodIcon}</span></span>
+                        </div>
+                        <div class="action-btns">
+                            <span class="tx-amount ${color}">${sign}$${t.amount.toLocaleString()}</span>
+                            <i class="fas fa-edit edit-btn" onclick="editTx(${t.id})"></i>
+                            <i class="fas fa-trash delete-btn" onclick="deleteTx(${t.id})"></i>
+                        </div>
+                    </li>`;
+            });
+        }
+
+        // --- 6. 購物冷靜閘 ---
+        function startLogic() {
+            const name = document.getElementById('shop-name').value;
+            const price = parseFloat(document.getElementById('shop-price').value);
+            const salary = parseFloat(document.getElementById('shop-salary').value);
+            if(!name || !price || !salary) { alert('請輸入完整資訊！'); return; }
+            
+            shopItem = { name, price, wage: Math.round(salary/160), costHour: (price/(salary/160)).toFixed(1) };
+            shopStep = 0; shopScore = 0;
+            document.getElementById('shop-step-1').classList.add('hidden');
+            document.getElementById('shop-step-2').classList.remove('hidden');
+            document.getElementById('shop-history-container').classList.add('hidden'); 
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = logicQuestions[shopStep];
+            document.getElementById('q-icon').innerText = q.icon;
+            document.getElementById('q-title').innerText = q.title;
+            document.getElementById('q-desc').innerText = q.desc;
+            document.getElementById('btn-yes').innerText = q.yes;
+            document.getElementById('btn-no').innerText = q.no;
+            if(q.data) document.getElementById('q-data').innerText = `需花費工時：${shopItem.costHour} 小時`;
+            else document.getElementById('q-data').innerText = '';
+        }
+
+        function nextStep(isYes) {
+            shopScore += logicQuestions[shopStep].val(isYes);
+            shopStep++;
+            if(shopStep < logicQuestions.length) showQuestion();
+            else showShopResult();
+        }
+
+        function showShopResult() {
+            document.getElementById('shop-step-2').classList.add('hidden');
+            document.getElementById('shop-step-3').classList.remove('hidden');
+            
+            let html = '';
+            let resultType = '';
+            
+            if(shopScore >= 60) {
+                resultType = 'pass';
+                html = `<span class="result-icon">🟢</span><h3>通過 (PASS)</h3><p>理性投資！符合需求與價值。</p>`;
+            } else if(shopScore >= 0) {
+                resultType = 'wait';
+                html = `<span class="result-icon">🟡</span><h3>冷靜 (WAIT)</h3><p>建議啟動 72 小時冷靜期。</p>`;
+            } else {
+                resultType = 'stop';
+                html = `<span class="result-icon">🔴</span><h3>駁回 (STOP)</h3><p>衝動消費！把錢存下來吧。</p>`;
+            }
+            document.getElementById('logic-result-content').innerHTML = html;
+            saveShoppingItem(resultType);
+        }
+
+        function saveShoppingItem(resultType) {
+            const newItem = {
+                id: Date.now(),
+                name: shopItem.name,
+                price: shopItem.price,
+                costHour: shopItem.costHour,
+                result: resultType,
+                timestamp: Date.now()
+            };
+            shoppingList.unshift(newItem);
+            localStorage.setItem('Tiffany_shopping_list', JSON.stringify(shoppingList));
+        }
+
+        function resetShop() {
+            document.getElementById('shop-step-3').classList.add('hidden');
+            document.getElementById('shop-step-1').classList.remove('hidden');
+            document.getElementById('shop-history-container').classList.remove('hidden'); 
+            document.getElementById('shop-name').value = '';
+            document.getElementById('shop-price').value = '';
+            renderShoppingList();
+        }
+
+        function renderShoppingList() {
+            const listContainer = document.getElementById('shop-list-content');
+            if(!listContainer) return;
+            
+            if(shoppingList.length === 0) {
+                listContainer.innerHTML = '<div style="text-align:center; padding:15px; color:#999; font-size:0.9rem;">目前沒有購物評估紀錄</div>';
+                return;
+            }
+
+            listContainer.innerHTML = '';
+            shoppingList.forEach(item => {
+                let badgeClass = '';
+                let badgeText = '';
+                let timerHtml = '';
+
+                if (item.result === 'pass') {
+                    badgeClass = 'status-pass'; badgeText = '通過 ✅';
+                } else if (item.result === 'wait') {
+                    badgeClass = 'status-wait'; badgeText = '冷靜 ⏳';
+                    timerHtml = `<div class="timer-badge" data-ts="${item.timestamp}">計算中...</div>`;
+                } else {
+                    badgeClass = 'status-stop'; badgeText = '駁回 🛑';
+                }
+
+                listContainer.innerHTML += `
+                    <div class="shop-list-item">
+                        <div class="shop-info">
+                            <div class="shop-name">${item.name} <span style="font-size:0.8rem; font-weight:400;">$${item.price.toLocaleString()}</span></div>
+                            <div class="shop-meta">工時: ${item.costHour}hr ${timerHtml}</div>
+                        </div>
+                        <div style="display:flex; align-items:center;">
+                            <span class="shop-status ${badgeClass}">${badgeText}</span>
+                            <i class="fas fa-trash delete-btn" style="margin-left:15px;" onclick="deleteShopItem(${item.id})"></i>
+                        </div>
+                    </div>
+                `;
+            });
+            updateCountdowns();
+        }
+
+        function deleteShopItem(id) {
+            if(confirm('確定刪除這筆紀錄？')) {
+                shoppingList = shoppingList.filter(i => i.id !== id);
+                localStorage.setItem('Tiffany_shopping_list', JSON.stringify(shoppingList));
+                renderShoppingList();
+            }
+        }
+
+        function updateCountdowns() {
+            const timers = document.querySelectorAll('.timer-badge');
+            const now = Date.now();
+            timers.forEach(timer => {
+                const createdTime = parseInt(timer.getAttribute('data-ts'));
+                const endTime = createdTime + (72 * 60 * 60 * 1000);
+                const diff = endTime - now;
+                if (diff <= 0) {
+                    timer.innerText = "冷靜期結束";
+                    timer.style.background = "#888";
+                } else {
+                    const h = Math.floor(diff / (1000 * 60 * 60));
+                    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                    const s = Math.floor((diff % (1000 * 60)) / 1000);
+                    timer.innerText = `${h}h ${m}m ${s}s`;
+                }
+            });
+        }
+
+        function exportData() {
+            const data = { tx: transactions, budget: budgets, shop: shoppingList };
+            const blob = new Blob([JSON.stringify(data)], {type: "text/json"});
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Tiffany_backup_" + new Date().toISOString().slice(0,10) + ".json";
+            link.click();
+        }
+
+        function importData(input) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data)) { transactions = data; } 
+                    else { 
+                        transactions = data.tx || []; 
+                        budgets = data.budget || {}; 
+                        shoppingList = data.shop || []; 
+                    }
+                    localStorage.setItem('Tiffany_transactions', JSON.stringify(transactions));
+                    localStorage.setItem('Tiffany_budgets', JSON.stringify(budgets));
+                    localStorage.setItem('Tiffany_shopping_list', JSON.stringify(shoppingList));
+                    alert('匯入成功！'); location.reload();
+                } catch(err) { alert('檔案錯誤'); }
+            };
+            reader.readAsText(input.files[0]);
+        }
+
+        function clearData() {
+            if(confirm('確定清空？')) {
+                localStorage.clear(); location.reload();
+            }
+        }
+
+        // ================= PWA Service Worker 註冊 =================
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker 註冊成功，範圍: ', registration.scope);
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker 註冊失敗: ', err);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>
